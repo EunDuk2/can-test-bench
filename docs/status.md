@@ -17,7 +17,8 @@
 `lab1-plan.md` 2단계 — 조향 제어기의 메시지·시그널 값을 확정하고, 맥 안의 Windows 가상 머신에서 CANdb++ Editor로 DBC를 만든다.
 
 - DBC 작성 환경은 준비됐다: UTM + Windows 11 ARM64 가상 머신(`Win11`)에서 CANdb++ Editor 실행 확인
-- 남은 확인: UTM 공유 폴더로 저장소 폴더가 Windows에서 보이는지, CANdb++로 기존 DBC(`references/oscc/oscc.dbc`)가 열리는지
+- 저장소 폴더는 Windows에서 `Z:` 드라이브로 보이고, CANdb++로 `Z:\references\oscc\oscc.dbc`를 열어 노드 4개·메시지 13개가 나오는 것을 확인했다
+- 남은 확인: CANdb++에서 `Z:`에 저장한 `.dbc`가 맥의 저장소에 그대로 나타나는지 (첫 DBC를 저장할 때 확인)
 
 ## 실습 ① 진행
 
@@ -61,4 +62,4 @@
 ## 확인하지 못한 것
 
 - `udp_multicast`의 IPv6 기본 주소가 이 맥에서 왜 실패하는지 (IPv4로 우회했으므로 실습에는 지장 없음)
-- UTM 공유 폴더가 Windows 가상 머신에서 보이는지, CANdb++로 저장한 `.dbc`가 그대로 저장소에 들어오는지
+- CANdb++로 공유 폴더(`Z:`)에 저장한 `.dbc`가 맥의 저장소에 그대로 들어오는지 (읽기는 확인함)

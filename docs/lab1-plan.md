@@ -31,7 +31,7 @@
 - DBC 작성: Vector CANdb++ Editor(프리웨어)를 **맥 안의 Windows 가상 머신**에서 쓴다 (2026-12-06 확인)
   - UTM 5.0.9(무료, Homebrew로 설치) + Windows 11 ARM64(Microsoft 공식 ISO, 가상 머신 이름 `Win11`)
   - CANdb++ 3.1 SP7(Editor v3.1.34, Vector 다운로드 센터, 로그인 없이 약관 동의만)이 ARM Windows에서 설치·실행된다
-  - UTM 공유 폴더로 이 저장소 폴더를 연결해, Windows에서 저장한 `.dbc`가 바로 저장소에 들어오게 한다 (공유 폴더 동작은 아직 확인 전)
+  - UTM 공유 폴더로 이 저장소 폴더를 연결했다. Windows에서는 `Z:` 드라이브로 보이고, CANdb++로 여기 있는 DBC를 열 수 있다. 저장해서 맥 쪽에 반영되는지는 첫 DBC를 저장할 때 확인한다
   - 윈도우 PC는 가상 머신이 안 될 때의 대안으로 남긴다
 
 ## 단계
