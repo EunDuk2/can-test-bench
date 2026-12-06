@@ -13,3 +13,6 @@ __pycache__/
 
 # 외부에서 받은 참고 자료 (남의 DBC 등 — 공개 저장소에 올리지 않음)
 references/
+
+# Playwright MCP가 만드는 스냅샷·로그
+.playwright-mcp/
