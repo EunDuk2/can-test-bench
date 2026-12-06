@@ -60,5 +60,5 @@
 ## 실행 환경 (요약)
 
 - 맥(Apple Silicon)에서 작성·실행. Python은 `uv`로 관리한다 — 실행은 `uv run python <파일>` / `uv run pytest`
-- DBC는 윈도우 PC의 Vector CANdb++ Editor로 만들고 `.dbc` 파일만 이 저장소로 옮긴다
+- DBC는 Vector CANdb++ Editor로 만든다. 맥 안의 Windows 가상 머신(UTM)에서 실행하고, 공유 폴더로 이 저장소에 저장한다
 - 상세와 확인된 사실은 `docs/lab1-plan.md` "환경"

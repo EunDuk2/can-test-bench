@@ -28,7 +28,11 @@
 - 맥(Apple Silicon): 프로그램 작성·실행
   - 기본 Python은 3.9.6. cantools는 3.10 이상이 필요해서 `uv`로 Python 3.12 환경을 만든다
   - uv 0.11.32 설치됨, uv가 관리하는 Python 3.12.13 있음 (2026-12-06 확인)
-- 윈도우 PC: DBC 작성용. Vector CANdb++ Editor(프리웨어)
+- DBC 작성: Vector CANdb++ Editor(프리웨어)를 **맥 안의 Windows 가상 머신**에서 쓴다 (2026-12-06 확인)
+  - UTM 5.0.9(무료, Homebrew로 설치) + Windows 11 ARM64(Microsoft 공식 ISO, 가상 머신 이름 `Win11`)
+  - CANdb++ 3.1 SP7(Editor v3.1.34, Vector 다운로드 센터, 로그인 없이 약관 동의만)이 ARM Windows에서 설치·실행된다
+  - UTM 공유 폴더로 이 저장소 폴더를 연결해, Windows에서 저장한 `.dbc`가 바로 저장소에 들어오게 한다 (공유 폴더 동작은 아직 확인 전)
+  - 윈도우 PC는 가상 머신이 안 될 때의 대안으로 남긴다
 
 ## 단계
 
@@ -73,7 +77,7 @@ uv run python -c "import can, cantools; print(can.__version__, cantools.__versio
 - DBC는 그 자체로 완결된 텍스트 파일이라 `.dbc` 하나만 옮기면 된다. 옮기는 방법은 이 저장소(git)가 가장 깔끔하다
 - 메시지·시그널 이름은 영문으로 (한글은 인코딩 문제로 cantools가 못 읽을 수 있음). 파일 이름·경로에 한글·공백 없이
 - 작은 수정은 맥에서 텍스트로 직접 고쳐도 같은 파일이다
-- CANdb++ Editor의 현재 버전·설치 요건·계정 필요 여부는 미확인 — 받을 때 확인
+- CANdb++ Editor: 3.1 SP7(v3.1.34). 계정 없이 받을 수 있고, ARM Windows 가상 머신에서 실행된다 (2026-12-06 확인)
 - 이 저장소에 커밋하는 DBC는 직접 정한 제어기의 것으로 한다 (`git-conventions.md` "올리면 안 되는 것")
 
 ### 5단계
