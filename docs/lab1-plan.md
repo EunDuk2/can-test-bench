@@ -62,6 +62,9 @@ uv run python -c "import can, cantools; print(can.__version__, cantools.__versio
 ### 1단계 — 관문
 
 - python-can 공식 문서는 `udp_multicast`가 맥에서 동작한다고 명시한다 (2026-12-05 확인, 윈도우는 미지원). **이 맥에서 실제로 도는지는 아직 확인하지 않았다.** 이 단계에서 확인한다
+- **2026-12-06 확인: 이 맥에서 돈다. 단, `channel`을 IPv4 주소로 지정해야 한다**
+  - `channel`을 생략하면 python-can 4.6.1은 IPv6 그룹 주소(`ff15:7079:7468:6f6e:6465:6d6f:6d63:6173`)를 쓰는데, 이 맥에서는 버스를 여는 순간 `CanInitializationError: could not create or configure socket`(원인: `OSError: [Errno 49] Can't assign requested address`, IPv6 그룹 가입 단계)로 실패한다. 왜 실패하는지는 확인하지 못했다
+  - python-can이 정해 둔 IPv4 기본 주소 `239.74.163.2`를 `channel`로 주면 송수신이 된다. 제어기 프로그램과 시험 프로그램도 이 주소를 쓴다
 - 안 되면 대안을 그때 정한다 — 리눅스 가상 머신의 vcan, 또는 한 프로그램 안의 `virtual` 버스
 - `udp_multicast`의 성질: 메시지를 msgpack으로 묶어 UDP 멀티캐스트로 전달. 중앙 서버 없음. 전달·순서 보장 없음, 자기가 보낸 메시지는 받지 못함 → 시험을 설계할 때 감안
 
