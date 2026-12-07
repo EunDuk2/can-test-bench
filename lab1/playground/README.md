@@ -21,3 +21,7 @@ uv run python lab1/playground/send.py
 |---|---|
 | `receive.py` | 버스를 열고, 받은 메시지의 ID와 바이트를 출력한다. Ctrl+C로 종료 |
 | `send.py` | 버스를 열고, 메시지 하나(ID `0x123`, 바이트 4개)를 보낸다 |
+| `receive_values.py` | (3단계) 받은 메시지를 `dbc/steering.dbc`로 해석해 바이트와 시그널 값을 함께 출력한다. DBC에 없는 ID는 바이트만 |
+| `send_values.py` | (3단계) `ADS_STEER_CMD`의 시그널 값 4세트를 DBC로 바이트로 바꿔 보낸다 |
+
+3단계도 실행 방법은 같다. `receive_values.py`를 먼저 띄우고 `send_values.py`를 실행한다. 보낸 값과 받은 값이 같으면 된다.

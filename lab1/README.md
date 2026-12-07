@@ -33,3 +33,17 @@ cantools로 읽으면 오류 없이 메시지 3개와 주기 20ms가 나오고, 
 ```bash
 uv run python -m cantools dump dbc/steering.dbc
 ```
+
+### 3단계 — 번역 붙이기
+
+`dbc/steering.dbc`로 시그널 값을 바이트로 바꿔 보내고(`send_values.py`), 받은 바이트를 다시 값으로 바꿔 출력한다(`receive_values.py`). 보낸 값 4세트(음수 각도, 소수 한 자리, 최댓값, 끄기)가 반대편에서 같은 값으로 나온다.
+
+![3단계 실행 결과](results/step3-translate.png)
+
+예: `{'STEER_ENABLE': 1, 'STEER_ANGLE_REQ': 401.1, 'CMD_COUNTER': 1}` → `01 ab 0f 01`
+
+| 바이트 | 값 | 읽는 법 |
+|---|---|---|
+| 0 | `01` | 비트 0 = `STEER_ENABLE` = 1 |
+| 1~2 | `ab 0f` | Intel이라 뒤집어 `0x0FAB` = 4011, × 0.1 = 401.1 (`STEER_ANGLE_REQ`) |
+| 3 | `01` | 아래 4비트 = `CMD_COUNTER` = 1 |
