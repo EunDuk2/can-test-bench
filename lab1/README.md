@@ -21,3 +21,15 @@
 ![1단계 실행 결과](results/step1-bus-check.png)
 
 캡처는 프로그램이 `playground/`에 있을 때 찍은 것이다. 지금 경로는 `lab1/playground/`다.
+
+### 2단계 — DBC 만들기
+
+맥 안의 Windows 가상 머신에서 CANdb++ Editor로 [`dbc/steering.dbc`](../dbc/steering.dbc)를 만들었다. 노드 3개(`ADS`, `EPS`, `ESC`), 메시지 3개, 시그널 10개. 아래는 시그널 목록 화면이다 (`ESC_VEHICLE_SPEED`의 `VEHICLE_SPEED`는 이 화면에서 가려져 있다).
+
+![2단계 CANdb++ 시그널 목록](results/step2-candb-signals.png)
+
+cantools로 읽으면 오류 없이 메시지 3개와 주기 20ms가 나오고, 시그널마다 최솟값·최댓값을 넣었다가 다시 해석하면 같은 값으로 돌아온다.
+
+```bash
+uv run python -m cantools dump dbc/steering.dbc
+```
