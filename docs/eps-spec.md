@@ -27,12 +27,12 @@
 
 ### 제어 시작과 종료
 
-- **EPS-02** 요청의 `STEER_ENABLE`이 1이면 제어 중이 된다 (`EPS_ACTIVE` = 1)
-- **EPS-03** 요청의 `STEER_ENABLE`이 0이면 제어 중이 아니게 된다 (`EPS_ACTIVE` = 0)
+- **EPS-02** `ADS`가 보낸 `ADS_STEER_CMD`의 `STEER_ENABLE`이 1이면 제어 중이 된다 (`EPS_ACTIVE` = 1)
+- **EPS-03** `ADS`가 보낸 `ADS_STEER_CMD`의 `STEER_ENABLE`이 0이면 제어 중이 아니게 된다 (`EPS_ACTIVE` = 0)
 
 ### 목표각
 
-- **EPS-04** 제어 중일 때 목표각은 요청의 `STEER_ANGLE_REQ`와 같다
+- **EPS-04** 제어 중일 때 목표각은 `ADS`가 보낸 `ADS_STEER_CMD`의 `STEER_ANGLE_REQ`와 같다
 - **EPS-05** 제어 중이 아닐 때 목표각은 현재각과 같다 ("받아들인 목표가 없음"을 0이나 오래된 값으로 오해받지 않게)
 
 ### 현재각
