@@ -24,4 +24,6 @@ uv run python lab1/playground/send.py
 | `receive_values.py` | (3단계) 받은 메시지를 `dbc/steering.dbc`로 해석해 바이트와 시그널 값을 함께 출력한다. DBC에 없는 ID는 바이트만 |
 | `send_values.py` | (3단계) `ADS_STEER_CMD`의 시그널 값 4세트를 DBC로 바이트로 바꿔 보낸다 |
 
+| `send_cmd.py` | (4단계) `ADS`·`ESC` 흉내. 조향 명령과 차속을 20ms마다 계속 보낸다. 실행 중에 `enable 각도 차속`을 입력하면 값이 바뀐다. 실행 방법은 `lab1/ecu_sim/README.md` |
+
 3단계도 실행 방법은 같다. `receive_values.py`를 먼저 띄우고 `send_values.py`를 실행한다. 보낸 값과 받은 값이 같으면 된다.
