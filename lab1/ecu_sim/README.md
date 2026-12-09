@@ -22,4 +22,7 @@ uv run python lab1/playground/send_cmd.py --enable 1 --angle 30 --speed 20
 
 ## 구조
 
-20ms마다 받기 → 계산(`step()`) → 보내기를 반복한다. `step()`이 규칙 EPS-02 ~ EPS-07을 구현하는 곳이다.
+20ms마다 받기 → 계산(`step()`) → 보내기를 반복한다.
+
+각도와 차속은 버스에 실리는 raw 정수 그대로 계산한다(cantools의 `scaling=False`). 각도 raw 1 = 0.1도(30.0도 = 300), 차속 raw 1 = 0.01km/h. 소수 계산의 오차가 없어 값을 정확히 비교할 수 있다. 화면 출력만 도·km/h로 바꾼다.
+ `step()`이 규칙 EPS-02 ~ EPS-07을 구현하는 곳이다.
