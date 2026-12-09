@@ -52,7 +52,7 @@ def step(state: EpsState, request: Request) -> None:
     EPS-02 STEER_ENABLE이 1이면 제어 중 (active = 1)
     EPS-03 STEER_ENABLE이 0이면 제어 중이 아님 (active = 0)
     EPS-04 제어 중: 목표각 = STEER_ANGLE_REQ
-    EPS-05 제어 중이 아님: 목표각 = 현재각
+    EPS-05 제어 중이 아님: 목표각 = 0
     EPS-06 제어 중: 현재각을 목표각 쪽으로 최대 MAX_STEP_DEG만큼 이동, 차이가 더 작으면 목표각에 맞춤
     EPS-07 제어 중이 아님: 현재각 유지
     """
@@ -73,8 +73,8 @@ def step(state: EpsState, request: Request) -> None:
             state.angle_act -= MAX_STEP_DEG            # 목표가 더 작으면(오른쪽) 2도 감소
     else:
         # EPS-07: 현재각은 그대로 둔다 (아무것도 하지 않음)
-        # EPS-05: 받아들인 목표가 없으므로 목표각 = 현재각
-        state.angle_cmd = state.angle_act
+        # EPS-05: 받아들인 목표가 없으므로 목표각은 0 (의미 없는 값. 유효 여부는 active로 판단)
+        state.angle_cmd = 0.0
 
 
 # ── 버스 입출력 ──────────────────────────────────────────────────────
