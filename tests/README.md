@@ -21,3 +21,18 @@ uv run pytest -v
 | `bench.py` | 시험 도구. 시험기 `Bench`(상태 메시지 기록, ADS·ESC 메시지 주기 전송, 값 바꾸기, 기다리기, 관찰하기)와 공통 판정 기준 설정값 |
 | `conftest.py` | pytest fixture. `bench`(제어기를 새로 띄우고 기록 중), `bench_tx`(거기에 기본값 주기 전송 중) |
 | `test_happy.py` | 해피 케이스 시험 항목 |
+
+## 시험 명세 (엑셀)
+
+`spec/eps-test-spec.xlsx` — 시험 케이스를 사람이 읽는 문서로 정리한 것. 시트: 표지 / 공통 조건(사전 조건 PRE, 사후 조건 POST, 판정 기준 CRIT) / 시험 케이스(단계별 동작·기대 결과·판정 기준) / 추적성(규칙 → 시험 케이스) / 실행 기록.
+
+- 엑셀을 직접 고치지 않는다. 내용은 `spec/make_spec.py` 안에 있고, 스크립트를 고친 뒤 다시 만든다 (git에서 바뀐 내용을 볼 수 있게)
+- 시험 케이스를 추가·수정하면 스크립트의 시험 케이스, 추적성 표, 개정 이력을 함께 고친다
+
+```bash
+# 저장소 최상위 폴더에서. 뒤의 세 값은 표지에 적히는 시험 대상·사양·DBC의 커밋
+uv run --no-project --with openpyxl python tests/spec/make_spec.py tests/spec/eps-test-spec.xlsx \
+  $(git log -1 --format=%h -- lab1/ecu_sim/eps.py) \
+  $(git log -1 --format=%h -- docs/eps-spec.md) \
+  $(git log -1 --format=%h -- dbc/steering.dbc)
+```

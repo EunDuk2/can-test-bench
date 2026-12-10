@@ -11,8 +11,7 @@
 - 제어기: `lab1/ecu_sim/eps.py` — 각도·차속을 raw 정수로 계산 (12/09)
 - 시험 도구: `tests/bench.py`(시험기 `Bench`와 공통 판정 기준), `tests/conftest.py`(fixture `bench`, `bench_tx`). Claude 작성
 - 시험 항목: `tests/test_happy.py` — TC-01 시작 상태, TC-02 상태 메시지 주기. Claude 작성. `uv run pytest -v`로 2개 통과, TC-02만 20번 반복해 20번 통과 (12/10)
-- **`tests/` 폴더와 `pyproject.toml`의 pytest 설정은 아직 커밋하지 않았다** (사용자가 커밋을 요청하지 않음)
-- 시험 명세(엑셀): `~/Downloads/eps-test-spec.xlsx` — 저장소 밖. 표지 / 공통 조건(PRE·POST·CRIT) / 시험 케이스(TC-01 ~ TC-10, 11개, 단계형) / 추적성 / 실행 기록. 버전 0.2 초안. 만드는 스크립트는 `~/Downloads/eps-test-spec-make.py` (인자: 출력 경로, eps.py·eps-spec.md·steering.dbc의 커밋). 사용자 평가: 초안으로 쓰기 좋음, 사양과 케이스를 더 만들면서 고친다
+- 시험 명세(엑셀): `tests/spec/eps-test-spec.xlsx` — 표지 / 공통 조건(PRE·POST·CRIT) / 시험 케이스(TC-01 ~ TC-10, 11개, 단계형) / 추적성 / 실행 기록. 버전 0.2 초안. 내용은 `tests/spec/make_spec.py`에 있고 스크립트를 고쳐 다시 만든다(방법은 `tests/README.md`). 사용자 평가: 초안으로 쓰기 좋음, 사양과 케이스를 더 만들면서 계속 고친다
 - 4단계 결과: 사용자가 터미널 세 개(제어기, `cantools monitor`, `lab1/playground/send_cmd.py`)로 명령에 따라 상태가 바뀌는 것을 확인. 캡처 `lab1/results/step4-eps-control.png`
 
 ### 3단계 결과
