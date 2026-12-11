@@ -4,6 +4,7 @@
 각도·차속은 제어기와 같이 raw 정수로 다룬다 (각도 raw 1 = 0.1도, 차속 raw 1 = 0.01km/h).
 """
 
+import math
 import threading
 import time
 from dataclasses import dataclass
@@ -18,15 +19,16 @@ DBC_PATH = ROOT / "dbc" / "steering.dbc"
 # ── 버스 설정 (실습 ③에서는 여기만 바꾼다) ────────────────────────────
 BUS_CONFIG = {"interface": "udp_multicast", "channel": "239.74.163.2"}
 
-# ── 공통 판정 기준 (시험 명세의 CRIT-02 ~ CRIT-07) ────────────────────
-# 각도는 raw 정수라 == 로 정확히 비교한다. 현재각(EPS_ANGLE_ACT)의 허용 오차는 아직 정하지 않았다 (docs/eps-spec.md)
+# ── 공통 판정 기준 (시험 명세의 CRIT-01 ~ CRIT-07) ────────────────────
+# 목표각은 raw 정수라 == 로 정확히 비교한다. 현재각은 act_matches()로 판정한다
+ACT_TOL_RAW = 1                  # CRIT-01 현재각의 허용 오차 ± 0.1도 (EPS-13)
 PERIOD_S = 0.020                 # 모든 메시지의 주기 (DBC의 GenMsgCycleTime)
 RESPONSE_TIME_S = 0.040          # CRIT-02 응답 시간 (EPS-11)
 ARRIVAL_MARGIN_S = 0.060         # CRIT-03 현재각 도착 여유 (응답 시간 40ms + 한 주기 20ms)
-MAX_STEP_RAW = 20                # CRIT-04 한 주기 최대 이동량 2도 (EPS-06)
+MAX_STEP_RAW = 20                # 한 주기 최대 이동량 2도 (EPS-06). CRIT-03의 제한 시간 계산에 쓴다
+STEP_LIMIT_RAW = MAX_STEP_RAW + 2 * ACT_TOL_RAW   # CRIT-04 이웃한 두 현재각의 차이 한계 2.2도 (양 끝의 허용 오차 포함)
 PERIOD_AVG_TOL_S = 0.001         # CRIT-05 1초 평균 간격 20 ± 1ms (EPS-12)
 PERIOD_MIN_S, PERIOD_MAX_S = 0.010, 0.030   # CRIT-05 각 간격 10 ~ 30ms (EPS-12)
-MIN_COUNT_RATIO = 0.8            # CRIT-06 최소 수신 수 = 기대 수의 80%
 
 
 def raw_angle(deg: float) -> int:
@@ -39,9 +41,19 @@ def raw_speed(kph: float) -> int:
     return round(kph * 100)
 
 
-def min_count(duration_s: float) -> int:
-    """CRIT-06: 관찰 시간 동안 받아야 하는 상태 메시지의 최소 개수."""
-    return int(duration_s / PERIOD_S * MIN_COUNT_RATIO)
+def act_matches(act_raw: int, target_raw: int) -> bool:
+    """CRIT-01: 현재각이 기대한 각도와 허용 오차 안에서 일치하는가."""
+    return abs(act_raw - target_raw) <= ACT_TOL_RAW
+
+
+def count_range(duration_s: float) -> tuple[int, int]:
+    """CRIT-06: 관찰 시간 동안 받아야 하는 상태 메시지 개수의 (최소, 최대).
+
+    EPS-12가 허용하는 평균 간격(20 ± 1ms)으로 계산하고, 관찰 구간 경계의 1개를 더 허용한다.
+    """
+    low = math.ceil(duration_s / (PERIOD_S + PERIOD_AVG_TOL_S) - 1)
+    high = math.floor(duration_s / (PERIOD_S - PERIOD_AVG_TOL_S) + 1)
+    return low, high
 
 
 def arrival_limit_s(move_raw: int) -> float:

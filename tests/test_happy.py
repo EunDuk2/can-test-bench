@@ -1,9 +1,9 @@
-"""해피 케이스 시험 — docs/eps-spec.md의 EPS-01 ~ EPS-12.
+"""해피 케이스 시험 — docs/eps-spec.md의 EPS-01 ~ EPS-13.
 
 시험 케이스 번호(TC-xx)와 판정 기준 번호(CRIT-xx)는 시험 명세 기준.
 """
 
-from bench import PERIOD_AVG_TOL_S, PERIOD_MAX_S, PERIOD_MIN_S, PERIOD_S, min_count
+from bench import PERIOD_AVG_TOL_S, PERIOD_MAX_S, PERIOD_MIN_S, PERIOD_S, act_matches, count_range
 
 
 def test_tc01_initial_state(bench):
@@ -14,8 +14,9 @@ def test_tc01_initial_state(bench):
     # 1단계: 0.5초 동안 EPS_STEER_STATUS를 받는다
     statuses = bench.observe(0.5)
 
-    # CRIT-06: 최소 수신 수 (아무것도 못 받고 합격하는 일을 막는다)
-    assert len(statuses) >= min_count(0.5), f"상태 메시지를 {len(statuses)}개만 받았다"
+    # CRIT-06: 수신 수 (아무것도 못 받거나 중간에 끊긴 채 합격하는 일을 막는다)
+    low, high = count_range(0.5)
+    assert low <= len(statuses) <= high, f"상태 메시지를 {len(statuses)}개 받았다 (기준 {low} ~ {high}개)"
 
     # CRIT-07: 받은 모든 메시지에서 성립. EPS_COUNTER는 판정하지 않는다
     for s in statuses:
@@ -23,7 +24,7 @@ def test_tc01_initial_state(bench):
         assert s.cmd_timeout == 0
         assert s.fault == 0
         assert s.angle_cmd_raw == 0
-        assert s.angle_act_raw == 0
+        assert act_matches(s.angle_act_raw, 0), f"현재각 raw {s.angle_act_raw}"    # CRIT-01
 
 
 def test_tc02_status_period(bench_tx):
@@ -34,8 +35,9 @@ def test_tc02_status_period(bench_tx):
     # 1단계: 1초 동안 EPS_STEER_STATUS를 받고, 받은 시각을 기록한다
     statuses = bench_tx.observe(1.0)
 
-    # CRIT-06: 최소 수신 수
-    assert len(statuses) >= min_count(1.0), f"상태 메시지를 {len(statuses)}개만 받았다"
+    # CRIT-06: 수신 수
+    low, high = count_range(1.0)
+    assert low <= len(statuses) <= high, f"상태 메시지를 {len(statuses)}개 받았다 (기준 {low} ~ {high}개)"
 
     # 이웃한 두 메시지를 받은 시각의 차이 = 간격
     intervals = [b.t - a.t for a, b in zip(statuses, statuses[1:])]
