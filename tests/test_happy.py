@@ -3,7 +3,7 @@
 시험 케이스 번호(TC-xx)와 판정 기준 번호(CRIT-xx)는 시험 명세 기준.
 """
 
-from bench import PERIOD_AVG_TOL_S, PERIOD_MAX_S, PERIOD_MIN_S, PERIOD_S, act_matches, count_range
+from bench import PERIOD_AVG_TOL_S, PERIOD_MAX_S, PERIOD_MIN_S, PERIOD_S, RX_GAP_LIMIT_S, act_matches
 
 
 def test_tc01_initial_state(bench):
@@ -12,11 +12,11 @@ def test_tc01_initial_state(bench):
     사전 조건: PRE-01, PRE-02. 시험기는 아무것도 보내지 않는다.
     """
     # 1단계: 0.5초 동안 EPS_STEER_STATUS를 받는다
-    statuses = bench.observe(0.5)
+    observed = bench.observe(0.5)
+    statuses = observed.statuses
 
-    # CRIT-06: 수신 수 (아무것도 못 받거나 중간에 끊긴 채 합격하는 일을 막는다)
-    low, high = count_range(0.5)
-    assert low <= len(statuses) <= high, f"상태 메시지를 {len(statuses)}개 받았다 (기준 {low} ~ {high}개)"
+    # CRIT-06: 수신 끊김 없음 (아무것도 못 받거나 중간에 끊긴 채 합격하는 일을 막는다)
+    assert observed.longest_gap_s <= RX_GAP_LIMIT_S, f"상태 메시지가 {observed.longest_gap_s * 1000:.1f}ms 동안 끊겼다"
 
     # CRIT-07: 받은 모든 메시지에서 성립. EPS_COUNTER는 판정하지 않는다
     for s in statuses:
@@ -33,11 +33,11 @@ def test_tc02_status_period(bench_tx):
     사전 조건: PRE-01, PRE-02, PRE-03.
     """
     # 1단계: 1초 동안 EPS_STEER_STATUS를 받고, 받은 시각을 기록한다
-    statuses = bench_tx.observe(1.0)
+    observed = bench_tx.observe(1.0)
+    statuses = observed.statuses
 
-    # CRIT-06: 수신 수
-    low, high = count_range(1.0)
-    assert low <= len(statuses) <= high, f"상태 메시지를 {len(statuses)}개 받았다 (기준 {low} ~ {high}개)"
+    # CRIT-06: 수신 끊김 없음
+    assert observed.longest_gap_s <= RX_GAP_LIMIT_S, f"상태 메시지가 {observed.longest_gap_s * 1000:.1f}ms 동안 끊겼다"
 
     # 이웃한 두 메시지를 받은 시각의 차이 = 간격
     intervals = [b.t - a.t for a, b in zip(statuses, statuses[1:])]

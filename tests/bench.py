@@ -4,7 +4,6 @@
 각도·차속은 제어기와 같이 raw 정수로 다룬다 (각도 raw 1 = 0.1도, 차속 raw 1 = 0.01km/h).
 """
 
-import math
 import threading
 import time
 from dataclasses import dataclass
@@ -29,6 +28,7 @@ MAX_STEP_RAW = 20                # 한 주기 최대 이동량 2도 (EPS-06). CR
 STEP_LIMIT_RAW = MAX_STEP_RAW + 2 * ACT_TOL_RAW   # CRIT-04 이웃한 두 현재각의 차이 한계 2.2도 (양 끝의 허용 오차 포함)
 PERIOD_AVG_TOL_S = 0.001         # CRIT-05 1초 평균 간격 20 ± 1ms (EPS-12)
 PERIOD_MIN_S, PERIOD_MAX_S = 0.010, 0.030   # CRIT-05 각 간격 10 ~ 30ms (EPS-12)
+RX_GAP_LIMIT_S = PERIOD_MAX_S    # CRIT-06 수신 끊김 없음: 30ms 넘게 조용하면 끊긴 것 (EPS-12)
 
 
 def raw_angle(deg: float) -> int:
@@ -44,16 +44,6 @@ def raw_speed(kph: float) -> int:
 def act_matches(act_raw: int, target_raw: int) -> bool:
     """CRIT-01: 현재각이 기대한 각도와 허용 오차 안에서 일치하는가."""
     return abs(act_raw - target_raw) <= ACT_TOL_RAW
-
-
-def count_range(duration_s: float) -> tuple[int, int]:
-    """CRIT-06: 관찰 시간 동안 받아야 하는 상태 메시지 개수의 (최소, 최대).
-
-    EPS-12가 허용하는 평균 간격(20 ± 1ms)으로 계산하고, 관찰 구간 경계의 1개를 더 허용한다.
-    """
-    low = math.ceil(duration_s / (PERIOD_S + PERIOD_AVG_TOL_S) - 1)
-    high = math.floor(duration_s / (PERIOD_S - PERIOD_AVG_TOL_S) + 1)
-    return low, high
 
 
 def arrival_limit_s(move_raw: int) -> float:
@@ -72,6 +62,13 @@ class Status:
     angle_cmd_raw: int
     angle_act_raw: int
     counter: int
+
+
+@dataclass(frozen=True)
+class Observation:
+    """observe()의 결과. 관찰 구간에 받은 상태 메시지와, 그 구간에서 가장 길게 조용했던 시간."""
+    statuses: list[Status]
+    longest_gap_s: float      # CRIT-06 판정용. 구간 시작 → 첫 메시지, 마지막 메시지 → 구간 끝도 포함
 
 
 class Bench:
@@ -162,13 +159,16 @@ class Bench:
         with self._lock:
             return self._sent_change_at
 
-    def observe(self, duration_s: float) -> list[Status]:
-        """지금부터 duration_s 동안 받은 상태 메시지를 돌려준다."""
+    def observe(self, duration_s: float) -> Observation:
+        """지금부터 duration_s 동안 받은 상태 메시지와, 가장 길게 조용했던 시간을 돌려준다."""
         start = time.monotonic()
         time.sleep(duration_s)
         end = time.monotonic()
         with self._lock:
-            return [s for s in self._statuses if start <= s.t <= end]
+            statuses = [s for s in self._statuses if start <= s.t <= end]
+        times = [start] + [s.t for s in statuses] + [end]      # 아무것도 못 받으면 구간 전체가 조용한 시간
+        longest_gap_s = max(b - a for a, b in zip(times, times[1:]))
+        return Observation(statuses, longest_gap_s)
 
     def wait_for(self, condition, timeout_s: float, since: float | None = None) -> Status | None:
         """since 이후에 받은 상태 메시지 중 condition을 만족하는 첫 메시지를 돌려준다.
