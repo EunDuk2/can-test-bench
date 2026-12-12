@@ -27,7 +27,7 @@ ws=wb.active; ws.title="표지"; widths(ws,[24,70,40])
 r=title(ws,1,"조향 제어기(EPS) 시험 명세 — 해피 케이스",14)+1
 r=title(ws,r,"문서 정보")
 r=table(ws,r,["항목","내용"],[
- ["문서 버전","0.4 (초안)"],["작성일","2026-12-13"],["작성자",""],
+ ["문서 버전","0.5 (초안)"],["작성일","2026-12-13"],["작성자",""],
  ["시험 대상","조향 제어기 프로그램 lab1/ecu_sim/eps.py (커밋 %s)"%EPSC],
  ["기준 사양","docs/eps-spec.md, 규칙 EPS-01 ~ EPS-13 (커밋 %s)"%SPECC],
  ["기준 통신 정의","dbc/steering.dbc (커밋 %s)"%DBCC],
@@ -51,10 +51,10 @@ r=table(ws,r,["시트","내용"],[
  ["공통 조건","공통 사전 조건(PRE), 사후 조건(POST), 판정 기준(CRIT)"],
  ["시험 케이스","시험 케이스별 단계, 기대 결과, 판정 기준"],
  ["추적성","사양 규칙의 내용과, 규칙별로 그것을 확인하는 시험 케이스"],
- ["실행 기록","시험을 실행한 뒤 결과를 적는 곳"],
+ ["시험 결과","한 번의 전체 실행에 대한 보고서. 시험 케이스별 합격 여부와 측정값"],
 ])+1
 r=title(ws,r,"개정 이력")
-table(ws,r,["버전","내용","날짜"],[["0.1","초안. 해피 케이스 11개 (TC-01 ~ TC-10, TC-05는 a·b)","2026-12-09"],["0.2","CRIT-01(각도 일치) 삭제. 각도는 정확히 일치로 판정. 현재각의 허용 오차는 미정으로 남김","2026-12-11"],["0.3","CRIT-01(현재각 일치, ± 0.1 deg) 추가 — EPS-13. 현재각을 보는 판정은 모두 CRIT-01을 쓴다(넘어가지 않음의 한계 포함). CRIT-04의 한계를 2.0에서 2.2 deg로 변경(허용 오차 반영). EPS-01에서 카운터 시작 값이 빠진 것을 TC-01에 반영. 추적성 시트에 규칙의 내용을 상세히 적음. CRIT-06을 최소 수신 수(80%)에서 수신 수 범위(EPS-12로 계산)로 변경","2026-12-11"],["0.4","CRIT-06을 수신 수 범위에서 수신 끊김 없음(30ms 넘게 끊기지 않음)으로 변경","2026-12-13"]])
+table(ws,r,["버전","내용","날짜"],[["0.1","초안. 해피 케이스 11개 (TC-01 ~ TC-10, TC-05는 a·b)","2026-12-09"],["0.2","CRIT-01(각도 일치) 삭제. 각도는 정확히 일치로 판정. 현재각의 허용 오차는 미정으로 남김","2026-12-11"],["0.3","CRIT-01(현재각 일치, ± 0.1 deg) 추가 — EPS-13. 현재각을 보는 판정은 모두 CRIT-01을 쓴다(넘어가지 않음의 한계 포함). CRIT-04의 한계를 2.0에서 2.2 deg로 변경(허용 오차 반영). EPS-01에서 카운터 시작 값이 빠진 것을 TC-01에 반영. 추적성 시트에 규칙의 내용을 상세히 적음. CRIT-06을 최소 수신 수(80%)에서 수신 수 범위(EPS-12로 계산)로 변경","2026-12-11"],["0.4","CRIT-06을 수신 수 범위에서 수신 끊김 없음(30ms 넘게 끊기지 않음)으로 변경","2026-12-13"],["0.5","실행 기록 시트를 시험 결과 보고서(한 번의 전체 실행, 측정값 포함)로 바꿈","2026-12-13"]])
 
 # ── 공통 조건 ──
 ws=wb.create_sheet("공통 조건"); widths(ws,[12,26,78,34])
@@ -146,12 +146,48 @@ tr={
 table(ws,1,["규칙","이름","내용","확인하는 시험 케이스"],[[k,*v] for k,v in tr.items()])
 ws.cell(row=len(tr)+3,column=1,value="시험 케이스가 비어 있는 규칙이 있으면 시험이 빠진 것이다. 규칙의 정확한 문장은 docs/eps-spec.md.").font=NOTE
 
-# ── 실행 기록 ──
-ws=wb.create_sheet("실행 기록"); widths(ws,[13,12,18,10,7,10,44,34])
-ws.cell(row=1,column=1,value="시험을 실행한 뒤 2행부터 한 줄씩 적는다. 결과는 합격 / 불합격 / 미실행 중 하나. 아래 회색 줄은 적는 방법을 보여 주는 예시이며 실제 실행 결과가 아니다 (지우고 쓴다).").font=NOTE
-table(ws,2,["실행일","실행자","시험 대상 버전","시험 케이스","단계","결과","실제 측정값","결함 번호 / 비고"],
- [["(예시) 2026-12-10","(예시)","(예시) 커밋 %s"%EPSC,"TC-04",1,"합격","(예시) 응답 시간 18ms, EPS_ANGLE_CMD = 50.0 deg","(예시)"]])
-for c in ws[3]: c.font=NOTE
+# ── 시험 결과 ── 한 번의 전체 실행을 보고서로 적는다. 재료는 pytest --report-json이 남긴 run-result.json
+import json, os, re
+ws=wb.create_sheet("시험 결과"); widths(ws,[12,46,30,24,12,10])
+RUN=os.path.join(os.path.dirname(os.path.abspath(__file__)),"run-result.json")
+if not os.path.exists(RUN):
+    ws.cell(row=1,column=1,value="시험 결과 파일(tests/spec/run-result.json)이 없다. uv run pytest --report-json tests/spec/run-result.json 으로 만든 뒤 이 문서를 다시 만든다.").font=NOTE
+else:
+    with open(RUN,encoding="utf-8") as f: run=json.load(f)
+    def case_id(c):   # "TC-05a·b 목표각 따라가기 (EPS-06). ..." → 번호, 이름, 규칙
+        m=re.match(r"(TC-\d+)\S*\s+(.*?)\s*\((EPS[^)]*)\)",c["title"])
+        num,name,rules=m.group(1),m.group(2),m.group(3)
+        v=re.search(r"\[(\w+)\]",c["test"])
+        if v: num+=v.group(1); name+={"a":" (왼쪽 +)","b":" (오른쪽 −)"}.get(v.group(1),"")
+        return num,name,rules
+    KO={"passed":"합격","failed":"불합격"}
+    cases=run["cases"]; n=len(cases); npass=sum(c["outcome"]=="passed" for c in cases)
+    judged=sum(1 for c in cases for k in c["checks"] if k["ok"] is not None)
+    r=title(ws,1,"시험 결과 보고서 — 한 번의 전체 실행",14)+1
+    r=title(ws,r,"요약")
+    r=table(ws,r,["항목","내용"],[
+     ["종합 판정","합격" if npass==n else "불합격"],
+     ["시험 케이스","%d개 중 합격 %d개, 불합격 %d개"%(n,npass,n-npass)],
+     ["판정 항목","%d개 (참고용 측정값 제외)"%judged],
+     ["실행 일시",run["started"].replace("T"," ")],
+     ["소요 시간","%s초"%run["duration_s"]],
+     ["시험 대상","조향 제어기 프로그램 lab1/ecu_sim/eps.py (저장소 커밋 %s%s)"%(run["commit"]," + 커밋하지 않은 변경" if run["uncommitted_changes"] else "")],
+     ["시험 환경",run["environment"]+", 가상 CAN 버스(udp_multicast)"],
+     ["실행 방법","uv run pytest --report-json tests/spec/run-result.json"],
+    ])+1
+    r=title(ws,r,"시험 케이스별 결과")
+    r=table(ws,r,["번호","이름","확인하는 규칙","소요 시간","판정 항목","결과"],
+     [[*case_id(c),"%.2f초"%c["duration_s"],"%d개"%sum(k["ok"] is not None for k in c["checks"]),KO[c["outcome"]]] for c in cases])+1
+    r=title(ws,r,"측정값 상세")
+    ws.cell(row=r,column=1,value="측정값은 시험기가 버스에서 받은 EPS_STEER_STATUS와 그 받은 시각으로 계산한 것이다. 판정이 '참고'인 줄은 합격·불합격을 가르지 않는 기록이다. 불합격이 나오면 그 시험은 거기서 멈추므로 뒤의 항목은 측정되지 않는다.").font=NOTE; r+=1
+    detail=[]
+    for c in cases:
+        num=case_id(c)[0]
+        for k in sorted(c["checks"],key=lambda k:k["step"]):
+            detail.append([num,k["item"],k["value"],k["limit"] if k["ok"] is not None else "—",k["step"],{True:"합격",False:"불합격",None:"참고"}[k["ok"]]])
+        if c["outcome"]=="failed" and not any(k["ok"] is False for k in c["checks"]):
+            detail.append([num,"시험을 진행하지 못함",c["message"][:300],"—","","불합격"])
+    table(ws,r,["번호","측정 항목","측정값","기준","단계","판정"],detail)
 
 # ── 다듬기: 열 너비·행 높이·정렬·병합 ──
 import math
@@ -215,9 +251,16 @@ for row in ws.iter_rows():
 ws = wb["추적성"]; widths(ws, [12, 26, 80, 36]); polish(ws, center_cols=(1,))
 for row in ws.iter_rows(min_row=2):
     if row[0].value and str(row[0].value).startswith("EPS"): row[0].font = Font(name=F, bold=True)
-ws = wb["실행 기록"]; widths(ws, [16, 12, 20, 12, 7, 10, 48, 34]); polish(ws, center_cols=(1, 2, 4, 5, 6))
-for c in ws[3]: c.font = NOTE
-ws.freeze_panes = "A3"
+ws = wb["시험 결과"]; widths(ws, [12, 46, 30, 24, 12, 10]); polish(ws, center_cols=(1, 5, 6))
+VERDICT = {"합격": ("E2F0D9", "2E6B1F"), "불합격": ("F8D7DA", "A61B29"), "참고": (None, "808080")}
+for row in ws.iter_rows():
+    for c in row:
+        if c.value in VERDICT and c.border.left.style:
+            fill, color = VERDICT[c.value]
+            c.font = Font(name=F, bold=c.value != "참고", color=color)
+            c.alignment = Alignment(horizontal="center", vertical="center")
+            if fill: c.fill = PatternFill("solid", fgColor=fill)
+        elif c.column == 1 and c.value and str(c.value).startswith("TC-"): c.font = Font(name=F, bold=True)
 for w in wb: w.sheet_view.zoomScale = 110
 
 wb.save(out)
