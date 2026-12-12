@@ -210,3 +210,43 @@ def test_tc08_ignore_request_when_off(bench_tx):
             assert s.active == 0, f"요청각 {request_deg}도에서 제어 중이 됐다"
             assert s.angle_cmd_raw == 0, f"요청각 {request_deg}도에서 목표각 raw {s.angle_cmd_raw}"
             assert act_matches(s.angle_act_raw, 0), f"요청각 {request_deg}도에서 현재각 raw {s.angle_act_raw}"
+
+
+def test_tc09_restart_control(bench_tx):
+    """TC-09 다시 켜기 (EPS-02, EPS-04, EPS-06, EPS-11): 껐다 켜면 유지되던 현재각에서 새 목표각으로 따라간다.
+
+    사전 조건: PRE-01, PRE-02, PRE-03.
+    """
+    # 1단계(준비): 켜고 30.0도에 도착할 때까지 기다린다
+    held = arrive(bench_tx, 30.0)
+
+    # 2단계(준비): STEER_ENABLE = 0으로 바꾼다. CRIT-02: 40ms 안에 EPS_ACTIVE = 0
+    t0 = bench_tx.set(enable=0)
+    status = bench_tx.wait_for(lambda s: s.active == 0, RESPONSE_TIME_S, since=t0)
+    assert status is not None, "준비 단계: 40ms 안에 제어가 꺼지지 않았다"
+
+    # 3단계: STEER_ENABLE = 1, STEER_ANGLE_REQ = 10.0도로 바꾼다. t0 = 바꾼 첫 메시지를 보낸 시각
+    target = raw_angle(10.0)
+    t0 = bench_tx.set(enable=1, angle_raw=target)
+
+    # CRIT-02: t0부터 40ms 안에 EPS_ACTIVE = 1, EPS_ANGLE_CMD = 10.0도인 상태 메시지가 온다
+    status = bench_tx.wait_for(lambda s: s.active == 1 and s.angle_cmd_raw == target, RESPONSE_TIME_S, since=t0)
+    assert status is not None, f"40ms 안에 반영되지 않았다. t0 이후 받은 것: {bench_tx.since(t0)}"
+
+    # 4단계: 현재각이 30.0도에서 10.0도로 도착할 때까지 기다린다 (t0는 3단계의 값)
+    # CRIT-03: 제한 시간(20도 = 10주기 200ms + 60ms) 안에 도착한다
+    arrived = bench_tx.wait_for(lambda s: act_matches(s.angle_act_raw, target),
+                                arrival_limit_s(held - target), since=t0)
+    assert arrived is not None, f"제한 시간 안에 도착하지 않았다. 마지막 현재각 raw {bench_tx.since(t0)[-1].angle_act_raw}"
+
+    # CRIT-04: 이동하는 동안, 카운터가 연속인 두 메시지 사이에서 현재각의 변화가 2.2도 이하
+    moving = [s for s in bench_tx.since(t0) if s.t <= arrived.t]
+    for before, after in zip(moving, moving[1:]):
+        if after.counter == (before.counter + 1) % 16:
+            moved = abs(after.angle_act_raw - before.angle_act_raw)
+            assert moved <= STEP_LIMIT_RAW, f"한 주기에 raw {moved} 움직였다"
+
+    # 넘어가지 않음: t0 이후 받은 모든 현재각이 9.9도 이상 (한계는 CRIT-01)
+    bench_tx.observe(0.1)                         # 도착한 뒤 몇 주기 더 지켜본다
+    for s in bench_tx.since(t0):
+        assert target - s.angle_act_raw <= ACT_TOL_RAW, f"목표각을 넘어갔다: 현재각 raw {s.angle_act_raw}"
