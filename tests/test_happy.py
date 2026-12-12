@@ -9,6 +9,18 @@ from bench import (ACT_TOL_RAW, PERIOD_AVG_TOL_S, PERIOD_MAX_S, PERIOD_MIN_S, PE
                    RX_GAP_LIMIT_S, STEP_LIMIT_RAW, act_matches, arrival_limit_s, raw_angle)
 
 
+def arrive(bench, target_deg: float) -> int:
+    """준비 단계: 제어를 켜고 현재각이 target_deg에 도착할 때까지 기다린다. 목표각(raw)을 돌려준다.
+
+    CRIT-03의 제한 시간 안에 도착하지 않으면 불합격이고, 이후 단계를 진행하지 않는다.
+    """
+    target = raw_angle(target_deg)
+    t0 = bench.set(enable=1, angle_raw=target)
+    arrived = bench.wait_for(lambda s: act_matches(s.angle_act_raw, target), arrival_limit_s(target), since=t0)
+    assert arrived is not None, f"준비 단계: 현재각이 {target_deg}도에 도착하지 않았다"
+    return target
+
+
 def test_tc01_initial_state(bench):
     """TC-01 시작 상태 (EPS-01).
 
@@ -125,3 +137,26 @@ def test_tc05_follow_target(bench_tx, target_deg):
     # 넘어가지 않음: t0 이후 받은 모든 현재각이 목표각을 허용 오차보다 더 지나치지 않는다 (한계는 CRIT-01)
     for s in bench_tx.since(t0):
         assert direction * (s.angle_act_raw - target) <= ACT_TOL_RAW, f"목표각을 넘어갔다: 현재각 raw {s.angle_act_raw}"
+
+
+def test_tc06_last_piece(bench_tx):
+    """TC-06 마지막 조각 (EPS-06): 남은 차이가 2도보다 작으면 2도를 채우지 않고 목표각에 맞춘다.
+
+    사전 조건: PRE-01, PRE-02, PRE-03.
+    """
+    # 1단계(준비): 켜고 50.0도에 도착할 때까지 기다린다
+    arrive(bench_tx, 50.0)
+
+    # 2단계: STEER_ANGLE_REQ = 50.7도로 바꾼다 (STEER_ENABLE = 1 유지). t0 = 바꾼 첫 메시지를 보낸 시각
+    target = raw_angle(50.7)
+    t0 = bench_tx.set(angle_raw=target)
+
+    # t0부터 60ms(응답 시간 40ms + 한 주기 20ms) 안에 현재각이 50.7도가 된다 (CRIT-01을 만족하는 첫 메시지)
+    arrived = bench_tx.wait_for(lambda s: act_matches(s.angle_act_raw, target),
+                                RESPONSE_TIME_S + PERIOD_S, since=t0)
+    assert arrived is not None, f"60ms 안에 50.7도가 되지 않았다. t0 이후 받은 것: {bench_tx.since(t0)}"
+
+    # 넘어가지 않음: t0 이후 받은 모든 현재각이 50.8도 이하 (한계는 CRIT-01)
+    bench_tx.observe(0.1)                         # 도착한 뒤 몇 주기 더 지켜본다
+    for s in bench_tx.since(t0):
+        assert s.angle_act_raw - target <= ACT_TOL_RAW, f"목표각을 넘어갔다: 현재각 raw {s.angle_act_raw}"
