@@ -50,3 +50,20 @@ def test_tc02_status_period(bench_tx):
     for interval in intervals:
         assert PERIOD_MIN_S <= interval <= PERIOD_MAX_S, (
             f"간격 {interval * 1000:.2f}ms (최소 {min(intervals) * 1000:.2f}, 최대 {max(intervals) * 1000:.2f})")
+
+
+def test_tc03_counter(bench_tx):
+    """TC-03 카운터 (EPS-09).
+
+    사전 조건: PRE-01, PRE-02, PRE-03.
+    """
+    # 1단계: 1초 동안 EPS_STEER_STATUS를 받는다
+    observed = bench_tx.observe(1.0)
+    statuses = observed.statuses
+
+    # CRIT-06: 수신 끊김 없음
+    assert observed.longest_gap_s <= RX_GAP_LIMIT_S, f"상태 메시지가 {observed.longest_gap_s * 1000:.1f}ms 동안 끊겼다"
+
+    # 받은 모든 연속한 두 메시지에서: 카운터 = (직전 카운터 + 1)을 16으로 나눈 나머지
+    for before, after in zip(statuses, statuses[1:]):
+        assert after.counter == (before.counter + 1) % 16, f"카운터 {before.counter} 다음에 {after.counter}"
