@@ -6,7 +6,7 @@
 import pytest
 
 from bench import (ACT_TOL_RAW, PERIOD_AVG_TOL_S, PERIOD_MAX_S, PERIOD_MIN_S, PERIOD_S, RESPONSE_TIME_S,
-                   RX_GAP_LIMIT_S, STEP_LIMIT_RAW, act_matches, arrival_limit_s, raw_angle)
+                   RX_GAP_LIMIT_S, STEP_LIMIT_RAW, act_matches, arrival_limit_s, raw_angle, raw_speed)
 
 
 def arrive(bench, target_deg: float) -> int:
@@ -250,3 +250,28 @@ def test_tc09_restart_control(bench_tx):
     bench_tx.observe(0.1)                         # 도착한 뒤 몇 주기 더 지켜본다
     for s in bench_tx.since(t0):
         assert target - s.angle_act_raw <= ACT_TOL_RAW, f"목표각을 넘어갔다: 현재각 raw {s.angle_act_raw}"
+
+
+def test_tc10_speed_has_no_effect(bench_tx):
+    """TC-10 차속은 영향 없음 (EPS-10).
+
+    사전 조건: PRE-01, PRE-02, PRE-03.
+    """
+    # 1단계(준비): 켜고 30.0도에 도착할 때까지 기다린다
+    target = arrive(bench_tx, 30.0)
+
+    # 2단계: 차속 100.00km/h / 3단계: 차속 0.00km/h
+    for speed_kph in (100.0, 0.0):
+        bench_tx.set(speed_raw=raw_speed(speed_kph))
+
+        # 0.5초 동안 EPS_STEER_STATUS를 받는다
+        observed = bench_tx.observe(0.5)
+
+        # CRIT-06: 수신 끊김 없음
+        assert observed.longest_gap_s <= RX_GAP_LIMIT_S, f"상태 메시지가 {observed.longest_gap_s * 1000:.1f}ms 동안 끊겼다"
+
+        # CRIT-07: 관찰 구간 내내 제어 중이고, 목표각 30.0도, 현재각 30.0도 (CRIT-01)
+        for s in observed.statuses:
+            assert s.active == 1, f"차속 {speed_kph}km/h에서 제어가 풀렸다"
+            assert s.angle_cmd_raw == target, f"차속 {speed_kph}km/h에서 목표각 raw {s.angle_cmd_raw}"
+            assert act_matches(s.angle_act_raw, target), f"차속 {speed_kph}km/h에서 현재각 raw {s.angle_act_raw}"
