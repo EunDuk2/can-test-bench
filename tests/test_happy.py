@@ -160,3 +160,31 @@ def test_tc06_last_piece(bench_tx):
     bench_tx.observe(0.1)                         # 도착한 뒤 몇 주기 더 지켜본다
     for s in bench_tx.since(t0):
         assert s.angle_act_raw - target <= ACT_TOL_RAW, f"목표각을 넘어갔다: 현재각 raw {s.angle_act_raw}"
+
+
+def test_tc07_control_stop(bench_tx):
+    """TC-07 제어 종료 (EPS-03, EPS-05, EPS-07, EPS-11).
+
+    사전 조건: PRE-01, PRE-02, PRE-03.
+    """
+    # 1단계(준비): 켜고 30.0도에 도착할 때까지 기다린다
+    held = arrive(bench_tx, 30.0)
+
+    # 2단계: STEER_ENABLE = 0으로 바꾼다 (STEER_ANGLE_REQ = 30.0도 유지). t0 = 바꾼 첫 메시지를 보낸 시각
+    t0 = bench_tx.set(enable=0)
+
+    # CRIT-02: t0부터 40ms 안에 EPS_ACTIVE = 0, EPS_ANGLE_CMD = 0.0도인 상태 메시지가 온다
+    status = bench_tx.wait_for(lambda s: s.active == 0 and s.angle_cmd_raw == 0, RESPONSE_TIME_S, since=t0)
+    assert status is not None, f"40ms 안에 반영되지 않았다. t0 이후 받은 것: {bench_tx.since(t0)}"
+
+    # 3단계: 이어서 1초 동안 EPS_STEER_STATUS를 받는다
+    observed = bench_tx.observe(1.0)
+
+    # CRIT-06: 수신 끊김 없음
+    assert observed.longest_gap_s <= RX_GAP_LIMIT_S, f"상태 메시지가 {observed.longest_gap_s * 1000:.1f}ms 동안 끊겼다"
+
+    # CRIT-07: 관찰 구간 내내 제어 중이 아니고, 목표각 0, 현재각은 30.0도 그대로 (CRIT-01)
+    for s in observed.statuses:
+        assert s.active == 0
+        assert s.angle_cmd_raw == 0
+        assert act_matches(s.angle_act_raw, held), f"현재각 raw {s.angle_act_raw}"
