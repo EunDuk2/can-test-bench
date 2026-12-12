@@ -3,7 +3,10 @@
 시험 케이스 번호(TC-xx)와 판정 기준 번호(CRIT-xx)는 시험 명세 기준.
 """
 
-from bench import PERIOD_AVG_TOL_S, PERIOD_MAX_S, PERIOD_MIN_S, PERIOD_S, RX_GAP_LIMIT_S, act_matches
+import pytest
+
+from bench import (ACT_TOL_RAW, PERIOD_AVG_TOL_S, PERIOD_MAX_S, PERIOD_MIN_S, PERIOD_S, RESPONSE_TIME_S,
+                   RX_GAP_LIMIT_S, STEP_LIMIT_RAW, act_matches, arrival_limit_s, raw_angle)
 
 
 def test_tc01_initial_state(bench):
@@ -67,3 +70,58 @@ def test_tc03_counter(bench_tx):
     # 받은 모든 연속한 두 메시지에서: 카운터 = (직전 카운터 + 1)을 16으로 나눈 나머지
     for before, after in zip(statuses, statuses[1:]):
         assert after.counter == (before.counter + 1) % 16, f"카운터 {before.counter} 다음에 {after.counter}"
+
+
+def test_tc04_control_start(bench_tx):
+    """TC-04 제어 시작과 목표각 (EPS-02, EPS-04, EPS-11).
+
+    사전 조건: PRE-01, PRE-02, PRE-03.
+    """
+    target = raw_angle(50.0)
+
+    # 1단계: STEER_ENABLE = 1, STEER_ANGLE_REQ = 50.0도로 바꾼다. t0 = 바꾼 첫 메시지를 보낸 시각
+    t0 = bench_tx.set(enable=1, angle_raw=target)
+
+    # CRIT-02: t0부터 40ms 안에 EPS_ACTIVE = 1, EPS_ANGLE_CMD = 50.0도인 상태 메시지가 온다
+    status = bench_tx.wait_for(lambda s: s.active == 1 and s.angle_cmd_raw == target,
+                               RESPONSE_TIME_S, since=t0)
+    assert status is not None, f"40ms 안에 반영되지 않았다. t0 이후 받은 것: {bench_tx.since(t0)}"
+
+
+@pytest.mark.parametrize("target_deg", [50.0, -50.0], ids=["a_left", "b_right"])
+def test_tc05_follow_target(bench_tx, target_deg):
+    """TC-05a·b 목표각 따라가기 (EPS-06). a = 왼쪽(+50도), b = 오른쪽(-50도).
+
+    사전 조건: PRE-01, PRE-02, PRE-03.
+    """
+    target = raw_angle(target_deg)
+    direction = 1 if target > 0 else -1          # 움직이는 방향 (+ = 왼쪽)
+
+    # 1단계: STEER_ENABLE = 1, STEER_ANGLE_REQ = 목표각으로 바꾼다. t0 = 바꾼 첫 메시지를 보낸 시각
+    t0 = bench_tx.set(enable=1, angle_raw=target)
+
+    # CRIT-03: 제한 시간(50도 = 25주기 500ms + 60ms) 안에 현재각이 목표각에 도착한다 (도착 = CRIT-01을 만족)
+    arrived = bench_tx.wait_for(lambda s: act_matches(s.angle_act_raw, target),
+                                arrival_limit_s(target), since=t0)
+    assert arrived is not None, f"제한 시간 안에 도착하지 않았다. 마지막 현재각 raw {bench_tx.since(t0)[-1].angle_act_raw}"
+
+    # CRIT-04: 이동하는 동안, 카운터가 연속인 두 메시지 사이에서 현재각의 변화가 2.2도 이하
+    moving = [s for s in bench_tx.since(t0) if s.t <= arrived.t]
+    for before, after in zip(moving, moving[1:]):
+        if after.counter == (before.counter + 1) % 16:
+            moved = abs(after.angle_act_raw - before.angle_act_raw)
+            assert moved <= STEP_LIMIT_RAW, f"한 주기에 raw {moved} 움직였다"
+
+    # 2단계: 도착한 뒤 0.5초 동안 EPS_STEER_STATUS를 받는다
+    observed = bench_tx.observe(0.5)
+
+    # CRIT-06: 수신 끊김 없음
+    assert observed.longest_gap_s <= RX_GAP_LIMIT_S, f"상태 메시지가 {observed.longest_gap_s * 1000:.1f}ms 동안 끊겼다"
+
+    # CRIT-01, CRIT-07: 관찰 구간 내내 현재각 = 목표각
+    for s in observed.statuses:
+        assert act_matches(s.angle_act_raw, target), f"현재각 raw {s.angle_act_raw}"
+
+    # 넘어가지 않음: t0 이후 받은 모든 현재각이 목표각을 허용 오차보다 더 지나치지 않는다 (한계는 CRIT-01)
+    for s in bench_tx.since(t0):
+        assert direction * (s.angle_act_raw - target) <= ACT_TOL_RAW, f"목표각을 넘어갔다: 현재각 raw {s.angle_act_raw}"
