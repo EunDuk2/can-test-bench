@@ -188,3 +188,25 @@ def test_tc07_control_stop(bench_tx):
         assert s.active == 0
         assert s.angle_cmd_raw == 0
         assert act_matches(s.angle_act_raw, held), f"현재각 raw {s.angle_act_raw}"
+
+
+def test_tc08_ignore_request_when_off(bench_tx):
+    """TC-08 꺼져 있을 때 요청각 무시 (EPS-03, EPS-05, EPS-07).
+
+    사전 조건: PRE-01, PRE-02, PRE-03.
+    """
+    # 1단계: 요청각 50.0도 / 2단계: 요청각 -30.0도. 둘 다 STEER_ENABLE = 0을 유지한다
+    for request_deg in (50.0, -30.0):
+        bench_tx.set(angle_raw=raw_angle(request_deg))
+
+        # 0.5초 동안 EPS_STEER_STATUS를 받는다
+        observed = bench_tx.observe(0.5)
+
+        # CRIT-06: 수신 끊김 없음
+        assert observed.longest_gap_s <= RX_GAP_LIMIT_S, f"상태 메시지가 {observed.longest_gap_s * 1000:.1f}ms 동안 끊겼다"
+
+        # CRIT-07: 관찰 구간 내내 제어 중이 아니고, 목표각 0, 현재각 0 (CRIT-01)
+        for s in observed.statuses:
+            assert s.active == 0, f"요청각 {request_deg}도에서 제어 중이 됐다"
+            assert s.angle_cmd_raw == 0, f"요청각 {request_deg}도에서 목표각 raw {s.angle_cmd_raw}"
+            assert act_matches(s.angle_act_raw, 0), f"요청각 {request_deg}도에서 현재각 raw {s.angle_act_raw}"
