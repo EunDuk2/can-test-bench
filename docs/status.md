@@ -10,7 +10,7 @@
 - 사양: `docs/eps-spec.md` EPS-01 ~ EPS-13 확정 (12/09에 EPS-05 변경, EPS-11 응답 시간·EPS-12 주기 허용 범위 추가, 12/11에 EPS-13 현재각 허용 오차 추가)
 - 제어기: `lab1/ecu_sim/eps.py` — 각도·차속을 raw 정수로 계산 (12/09)
 - 시험 도구: `tests/bench.py`(시험기 `Bench`와 공통 판정 기준), `tests/conftest.py`(fixture `bench`, `bench_tx`). Claude 작성
-- 시험 항목: `tests/test_happy.py` — TC-01 시작 상태, TC-02 상태 메시지 주기. Claude 작성. `uv run pytest -v`로 2개 통과, TC-02만 20번 반복해 20번 통과 (12/10)
+- 시험 항목: `tests/test_happy.py` — TC-01 시작 상태, TC-02 상태 메시지 주기, TC-03 카운터. Claude 작성. `uv run pytest -v`로 3개 통과 (12/13). TC-02만 20번 반복해 20번 통과 (12/10)
 - 시험 명세(엑셀): `tests/spec/eps-test-spec.xlsx` — 표지 / 공통 조건(PRE·POST·CRIT) / 시험 케이스(TC-01 ~ TC-10, 11개, 단계형) / 추적성 / 실행 기록. 버전 0.4 초안 (12/11: CRIT-01 현재각 일치 추가 / 12/13: CRIT-06을 수신 끊김 없음으로 변경.). 내용은 `tests/spec/make_spec.py`에 있고 스크립트를 고쳐 다시 만든다(방법은 `tests/README.md`). 사용자 평가: 초안으로 쓰기 좋음, 사양과 케이스를 더 만들면서 계속 고친다
 - 4단계 결과: 사용자가 터미널 세 개(제어기, `cantools monitor`, `lab1/playground/send_cmd.py`)로 명령에 따라 상태가 바뀌는 것을 확인. 캡처 `lab1/results/step4-eps-control.png`
 
