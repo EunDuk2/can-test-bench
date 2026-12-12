@@ -1,0 +1,570 @@
+{
+ "started": "2026-12-13T02:59:01",
+ "duration_s": 11.8,
+ "commit": "74338b0",
+ "uncommitted_changes": false,
+ "environment": "Darwin arm64, Python 3.12.13, python-can 4.6.1, cantools 45.3.1, pytest 9.2.0",
+ "cases": [
+  {
+   "test": "test_tc01_initial_state",
+   "title": "TC-01 시작 상태 (EPS-01).",
+   "outcome": "passed",
+   "duration_s": 0.5,
+   "checks": [
+    {
+     "step": 1,
+     "item": "받은 상태 메시지 수",
+     "value": "25개",
+     "limit": "참고",
+     "ok": null
+    },
+    {
+     "step": 1,
+     "item": "가장 긴 수신 끊김 (CRIT-06)",
+     "value": "25.1ms",
+     "limit": "30.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 1,
+     "item": "EPS_ACTIVE",
+     "value": "0",
+     "limit": "0",
+     "ok": true
+    },
+    {
+     "step": 1,
+     "item": "EPS_CMD_TIMEOUT",
+     "value": "0",
+     "limit": "0",
+     "ok": true
+    },
+    {
+     "step": 1,
+     "item": "EPS_FAULT",
+     "value": "0",
+     "limit": "0",
+     "ok": true
+    },
+    {
+     "step": 1,
+     "item": "목표각 EPS_ANGLE_CMD",
+     "value": "0.0도",
+     "limit": "0.0도",
+     "ok": true
+    },
+    {
+     "step": 1,
+     "item": "현재각 EPS_ANGLE_ACT (CRIT-01)",
+     "value": "0.0도",
+     "limit": "0.0도 ± 0.1도",
+     "ok": true
+    }
+   ],
+   "message": ""
+  },
+  {
+   "test": "test_tc02_status_period",
+   "title": "TC-02 상태 메시지 주기 (EPS-08, EPS-12).",
+   "outcome": "passed",
+   "duration_s": 1.0,
+   "checks": [
+    {
+     "step": 1,
+     "item": "받은 상태 메시지 수",
+     "value": "50개",
+     "limit": "참고",
+     "ok": null
+    },
+    {
+     "step": 1,
+     "item": "가장 긴 수신 끊김 (CRIT-06)",
+     "value": "22.5ms",
+     "limit": "30.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 1,
+     "item": "간격 평균 (CRIT-05)",
+     "value": "20.02ms",
+     "limit": "20 ± 1ms",
+     "ok": true
+    },
+    {
+     "step": 1,
+     "item": "간격 최소 (CRIT-05)",
+     "value": "17.59ms",
+     "limit": "10.0ms 이상",
+     "ok": true
+    },
+    {
+     "step": 1,
+     "item": "간격 최대 (CRIT-05)",
+     "value": "22.48ms",
+     "limit": "30.0ms 이하",
+     "ok": true
+    }
+   ],
+   "message": ""
+  },
+  {
+   "test": "test_tc03_counter",
+   "title": "TC-03 카운터 (EPS-09).",
+   "outcome": "passed",
+   "duration_s": 1.01,
+   "checks": [
+    {
+     "step": 1,
+     "item": "받은 상태 메시지 수",
+     "value": "50개",
+     "limit": "참고",
+     "ok": null
+    },
+    {
+     "step": 1,
+     "item": "가장 긴 수신 끊김 (CRIT-06)",
+     "value": "23.1ms",
+     "limit": "30.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 1,
+     "item": "카운터가 직전 + 1이 아닌 곳",
+     "value": "0곳",
+     "limit": "0곳",
+     "ok": true
+    },
+    {
+     "step": 1,
+     "item": "받은 카운터 값의 종류",
+     "value": "16가지",
+     "limit": "참고 (0 ~ 15면 16가지)",
+     "ok": null
+    }
+   ],
+   "message": ""
+  },
+  {
+   "test": "test_tc04_control_start",
+   "title": "TC-04 제어 시작과 목표각 (EPS-02, EPS-04, EPS-11).",
+   "outcome": "passed",
+   "duration_s": 0.02,
+   "checks": [
+    {
+     "step": 1,
+     "item": "응답 시간: EPS_ACTIVE = 1, 목표각 50.0도 (CRIT-02)",
+     "value": "9.8ms",
+     "limit": "40.0ms 이하",
+     "ok": true
+    }
+   ],
+   "message": ""
+  },
+  {
+   "test": "test_tc05_follow_target[a]",
+   "title": "TC-05a·b 목표각 따라가기 (EPS-06). a = 왼쪽(+50도), b = 오른쪽(-50도).",
+   "outcome": "passed",
+   "duration_s": 1.01,
+   "checks": [
+    {
+     "step": 1,
+     "item": "현재각 도착 시간 (CRIT-03)",
+     "value": "491.8ms",
+     "limit": "560.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 1,
+     "item": "한 주기 최대 이동량 (CRIT-04)",
+     "value": "2.0도",
+     "limit": "2.2도 이하",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "받은 상태 메시지 수",
+     "value": "25개",
+     "limit": "참고",
+     "ok": null
+    },
+    {
+     "step": 2,
+     "item": "가장 긴 수신 끊김 (CRIT-06)",
+     "value": "22.7ms",
+     "limit": "30.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "도착한 뒤의 현재각 (CRIT-01, CRIT-07)",
+     "value": "50.0도",
+     "limit": "50.0도 ± 0.1도",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "가장 멀리 간 현재각 (넘어가지 않음)",
+     "value": "50.0도",
+     "limit": "50.1도 이하",
+     "ok": true
+    }
+   ],
+   "message": ""
+  },
+  {
+   "test": "test_tc05_follow_target[b]",
+   "title": "TC-05a·b 목표각 따라가기 (EPS-06). a = 왼쪽(+50도), b = 오른쪽(-50도).",
+   "outcome": "passed",
+   "duration_s": 1.02,
+   "checks": [
+    {
+     "step": 1,
+     "item": "현재각 도착 시간 (CRIT-03)",
+     "value": "490.4ms",
+     "limit": "560.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 1,
+     "item": "한 주기 최대 이동량 (CRIT-04)",
+     "value": "2.0도",
+     "limit": "2.2도 이하",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "받은 상태 메시지 수",
+     "value": "25개",
+     "limit": "참고",
+     "ok": null
+    },
+    {
+     "step": 2,
+     "item": "가장 긴 수신 끊김 (CRIT-06)",
+     "value": "22.3ms",
+     "limit": "30.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "도착한 뒤의 현재각 (CRIT-01, CRIT-07)",
+     "value": "-50.0도",
+     "limit": "-50.0도 ± 0.1도",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "가장 멀리 간 현재각 (넘어가지 않음)",
+     "value": "-50.0도",
+     "limit": "-50.1도 이상",
+     "ok": true
+    }
+   ],
+   "message": ""
+  },
+  {
+   "test": "test_tc06_last_piece",
+   "title": "TC-06 마지막 조각 (EPS-06): 남은 차이가 2도보다 작으면 2도를 채우지 않고 목표각에 맞춘다.",
+   "outcome": "passed",
+   "duration_s": 0.63,
+   "checks": [
+    {
+     "step": 1,
+     "item": "준비: 현재각 50.0도 도착 시간 (CRIT-03)",
+     "value": "490.6ms",
+     "limit": "560.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "현재각 50.7도 도착 시간",
+     "value": "7.5ms",
+     "limit": "60.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "가장 큰 현재각 (넘어가지 않음)",
+     "value": "50.7도",
+     "limit": "50.8도 이하",
+     "ok": true
+    }
+   ],
+   "message": ""
+  },
+  {
+   "test": "test_tc07_control_stop",
+   "title": "TC-07 제어 종료 (EPS-03, EPS-05, EPS-07, EPS-11).",
+   "outcome": "passed",
+   "duration_s": 1.32,
+   "checks": [
+    {
+     "step": 1,
+     "item": "준비: 현재각 30.0도 도착 시간 (CRIT-03)",
+     "value": "289.8ms",
+     "limit": "360.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "응답 시간: EPS_ACTIVE = 0, 목표각 0.0도 (CRIT-02)",
+     "value": "15.4ms",
+     "limit": "40.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 3,
+     "item": "받은 상태 메시지 수",
+     "value": "50개",
+     "limit": "참고",
+     "ok": null
+    },
+    {
+     "step": 3,
+     "item": "가장 긴 수신 끊김 (CRIT-06)",
+     "value": "23.0ms",
+     "limit": "30.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 3,
+     "item": "EPS_ACTIVE",
+     "value": "0",
+     "limit": "0",
+     "ok": true
+    },
+    {
+     "step": 3,
+     "item": "목표각 EPS_ANGLE_CMD",
+     "value": "0.0도",
+     "limit": "0.0도",
+     "ok": true
+    },
+    {
+     "step": 3,
+     "item": "현재각 EPS_ANGLE_ACT (CRIT-01)",
+     "value": "30.0도",
+     "limit": "30.0도 ± 0.1도",
+     "ok": true
+    }
+   ],
+   "message": ""
+  },
+  {
+   "test": "test_tc08_ignore_request_when_off",
+   "title": "TC-08 꺼져 있을 때 요청각 무시 (EPS-03, EPS-05, EPS-07).",
+   "outcome": "passed",
+   "duration_s": 1.03,
+   "checks": [
+    {
+     "step": 1,
+     "item": "받은 상태 메시지 수",
+     "value": "25개",
+     "limit": "참고",
+     "ok": null
+    },
+    {
+     "step": 1,
+     "item": "가장 긴 수신 끊김 (CRIT-06)",
+     "value": "23.0ms",
+     "limit": "30.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 1,
+     "item": "요청각 50.0도일 때 EPS_ACTIVE",
+     "value": "0",
+     "limit": "0",
+     "ok": true
+    },
+    {
+     "step": 1,
+     "item": "요청각 50.0도일 때 목표각",
+     "value": "0.0도",
+     "limit": "0.0도",
+     "ok": true
+    },
+    {
+     "step": 1,
+     "item": "요청각 50.0도일 때 현재각 (CRIT-01)",
+     "value": "0.0도",
+     "limit": "0.0도 ± 0.1도",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "받은 상태 메시지 수",
+     "value": "25개",
+     "limit": "참고",
+     "ok": null
+    },
+    {
+     "step": 2,
+     "item": "가장 긴 수신 끊김 (CRIT-06)",
+     "value": "21.2ms",
+     "limit": "30.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "요청각 -30.0도일 때 EPS_ACTIVE",
+     "value": "0",
+     "limit": "0",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "요청각 -30.0도일 때 목표각",
+     "value": "0.0도",
+     "limit": "0.0도",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "요청각 -30.0도일 때 현재각 (CRIT-01)",
+     "value": "0.0도",
+     "limit": "0.0도 ± 0.1도",
+     "ok": true
+    }
+   ],
+   "message": ""
+  },
+  {
+   "test": "test_tc09_restart_control",
+   "title": "TC-09 다시 켜기 (EPS-02, EPS-04, EPS-06, EPS-11): 껐다 켜면 유지되던 현재각에서 새 목표각으로 따라간다.",
+   "outcome": "passed",
+   "duration_s": 0.64,
+   "checks": [
+    {
+     "step": 1,
+     "item": "준비: 현재각 30.0도 도착 시간 (CRIT-03)",
+     "value": "293.3ms",
+     "limit": "360.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "준비: 응답 시간 EPS_ACTIVE = 0 (CRIT-02)",
+     "value": "10.7ms",
+     "limit": "40.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 3,
+     "item": "응답 시간: EPS_ACTIVE = 1, 목표각 10.0도 (CRIT-02)",
+     "value": "10.9ms",
+     "limit": "40.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 4,
+     "item": "현재각 30.0도 → 10.0도 도착 시간 (CRIT-03)",
+     "value": "190.5ms",
+     "limit": "260.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 4,
+     "item": "한 주기 최대 이동량 (CRIT-04)",
+     "value": "2.0도",
+     "limit": "2.2도 이하",
+     "ok": true
+    },
+    {
+     "step": 4,
+     "item": "가장 작은 현재각 (넘어가지 않음)",
+     "value": "10.0도",
+     "limit": "9.9도 이상",
+     "ok": true
+    }
+   ],
+   "message": ""
+  },
+  {
+   "test": "test_tc10_speed_has_no_effect",
+   "title": "TC-10 차속은 영향 없음 (EPS-10).",
+   "outcome": "passed",
+   "duration_s": 1.33,
+   "checks": [
+    {
+     "step": 1,
+     "item": "준비: 현재각 30.0도 도착 시간 (CRIT-03)",
+     "value": "290.4ms",
+     "limit": "360.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "받은 상태 메시지 수",
+     "value": "25개",
+     "limit": "참고",
+     "ok": null
+    },
+    {
+     "step": 2,
+     "item": "가장 긴 수신 끊김 (CRIT-06)",
+     "value": "22.2ms",
+     "limit": "30.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "차속 100km/h일 때 EPS_ACTIVE",
+     "value": "1",
+     "limit": "1",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "차속 100km/h일 때 목표각",
+     "value": "30.0도",
+     "limit": "30.0도",
+     "ok": true
+    },
+    {
+     "step": 2,
+     "item": "차속 100km/h일 때 현재각 (CRIT-01)",
+     "value": "30.0도",
+     "limit": "30.0도 ± 0.1도",
+     "ok": true
+    },
+    {
+     "step": 3,
+     "item": "받은 상태 메시지 수",
+     "value": "25개",
+     "limit": "참고",
+     "ok": null
+    },
+    {
+     "step": 3,
+     "item": "가장 긴 수신 끊김 (CRIT-06)",
+     "value": "21.7ms",
+     "limit": "30.0ms 이하",
+     "ok": true
+    },
+    {
+     "step": 3,
+     "item": "차속 0km/h일 때 EPS_ACTIVE",
+     "value": "1",
+     "limit": "1",
+     "ok": true
+    },
+    {
+     "step": 3,
+     "item": "차속 0km/h일 때 목표각",
+     "value": "30.0도",
+     "limit": "30.0도",
+     "ok": true
+    },
+    {
+     "step": 3,
+     "item": "차속 0km/h일 때 현재각 (CRIT-01)",
+     "value": "30.0도",
+     "limit": "30.0도 ± 0.1도",
+     "ok": true
+    }
+   ],
+   "message": ""
+  }
+ ]
+}
